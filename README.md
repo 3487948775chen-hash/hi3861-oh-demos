@@ -59,3 +59,18 @@ flowchart LR
 已有构建文件保留 Huawei Device 的 Apache 2.0 声明，部分 OLED 代码保留 HiHope 的署名和再分发条件。SSD1306、字库、数学库移植及外部 SDK 需分别核对上游许可。仓库没有统一授予开源许可证。
 
 建议 Topics · `hi3861` `openharmony` `embedded-c` `adc` `ssd1306` `iot`
+
+## 提交前检查
+
+把实际连接参数只放在本机的 `network.local.h`。执行 `git add` 后、提交前，在仓库根目录运行以下命令。Windows 可用 `python` 代替 `python3`。
+
+```sh
+python3 tests/check_staged.py
+python3 tests/test_staged.py
+```
+
+第一项读取 Git 暂存区的完整快照，拒绝本机配置、未审核附件、疑似学号或报告文件名及部分硬编码连接参数。修改网络模板或现有演示截图时，先人工核查隐私，再更新脚本中的 SHA-256 摘要。第二项使用合成样例测试检查规则。失败信息只显示类别和可用行号，请在本机检查暂存内容，避免把原文复制到公开日志。
+
+CI 在推送后才运行，无法阻止已经推送的内容公开。这些规则不能覆盖所有写法，也不扫描历史。发现真实凭据曾被提交时，应先停用或轮换，再处理已有副本。
+
+如需在本机自动拦截，可在审阅钩子与检查脚本后，先用 `git config --get core.hooksPath` 核对现有配置并检查已有钩子。未使用其他钩子时，在该仓库内执行 `git config --local core.hooksPath .githooks`。已有项目钩子时可把检查命令集成到现有流程，避免覆盖。用 `git config --local --unset core.hooksPath` 可撤销上述新设置。钩子只能检查当前提交的文件，不能清除旧提交。
