@@ -1,3 +1,4 @@
+#include "../../../network.local.h"
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -6,9 +7,6 @@
 #include "hi_wifi_api.h"
 #include "mqtt_test.h" // 引入你的头文件
 
-#include <hi_wifi_api.h>
-
-// 【新增这一行】：引入底层 IP 网络和 DHCP 接口
 #include "lwip/netifapi.h"
 #include "lwip/netif.h" // 【新增这一行】专门用来定义 struct netif 结构体
 
@@ -27,14 +25,12 @@ int hi_wifi_start_connect(void)
         return -1;
     }
 
-    /* 1. 设置 WiFi SSID (账号) */
-    strcpy(assoc_req.ssid, ""); 
-    
-    /* 2. 设置加密方式 */
+    if (!WIFI_SSID[0] || !WIFI_PASSWORD[0] || !MQTT_BROKER_IP[0] ||
+        sizeof(WIFI_SSID) > sizeof(assoc_req.ssid) ||
+        sizeof(WIFI_PASSWORD) > sizeof(assoc_req.key)) return -1;
+    memcpy(assoc_req.ssid, WIFI_SSID, sizeof(WIFI_SSID));
     assoc_req.auth = HI_WIFI_SECURITY_WPA2PSK;
-
-    /* 3. 设置 WiFi 密码 */
-    strcpy(assoc_req.key, "");
+    memcpy(assoc_req.key, WIFI_PASSWORD, sizeof(WIFI_PASSWORD));
 
     /* 4. 发起连接 */
     ret = hi_wifi_sta_connect(&assoc_req);
@@ -50,26 +46,23 @@ int hi_wifi_start_connect(void)
 static void MqttMainTask(void *arg)
 {
     (void)arg;
-    
+
     // 1. 先连接 WiFi
     if (hi_wifi_start_connect() == 0) {
         printf("[WIFI] Connected to AP! Starting DHCP...\n");
-        
-        // 【新增代码开始】：启动 DHCP 客户端去获取 IP
-        struct netif *netif = netifapi_netif_find("wlan0"); // 找到无线网卡
-        if (netif) {
-            netifapi_dhcp_start(netif); // 告诉网卡去向热点索要 IP
-            
-            // 必须多等一会儿，给手机/路由器分配 IP 的时间
-            osDelay(3000); 
-            
-            // （可选）打印出拿到的 IP 地址，成功的话就能在串口看到了！
-            printf("[WIFI] Got IP: %s\n", ipaddr_ntoa(&netif->ip_addr));
-        }
-        // 【新增代码结束】
 
-        // 2. 拿到 IP 后，再启动 MQTT 连接测试
-        mqtt_connect(); 
+        // 等待地址就绪后再连接 Broker。
+        struct netif *netif = netifapi_netif_find("wlan0"); // 找到无线网卡
+        if (!netif || netifapi_dhcp_start(netif) != 0) return;
+        for (unsigned retry = 0; retry < 100; ++retry) {
+            if (!ip4_addr_isany(&netif->ip_addr.u_addr.ip4)) break;
+            osDelay(100);
+        }
+        if (ip4_addr_isany(&netif->ip_addr.u_addr.ip4)) {
+            printf("DHCP timeout\n");
+            return;
+        }
+        mqtt_connect();
     }
 }
 

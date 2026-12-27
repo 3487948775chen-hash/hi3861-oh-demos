@@ -58,43 +58,6 @@ void TestGetTick(void)
 }
 
 
-/**
- * 汉字字模在线： https://www.23bei.com/tool-223.html
- * 数据排列：从左到右从上到下
- * 取模方式：横向8位左高位
-**/
-void TestDrawChinese1(void)
-{
-    const uint32_t W = 16, H = 16;
-    uint8_t fonts[][32] = {
-        {0},
-{0},
-{0},
-
-};
-
-
-
-
-    ssd1306_Fill(Black);
-    for (size_t i = 0; i < sizeof(fonts)/sizeof(fonts[0]); i++) {
-        ssd1306_DrawRegion(i * W, 0, W, H, fonts[i], sizeof(fonts[0]), W);
-    }
-    ssd1306_UpdateScreen();
-    sleep(3);
-}
-
-void TestDrawChinese2(void)
-{
-    ssd1306_Fill(Black);
-    
-    // 设置在 X=15, Y=0 开始写，刚好在屏幕中央一行放下
-    ssd1306_SetCursor(15, 0); 
-    ssd1306_DrawString("demo", Font_7x10, White);
-    
-    ssd1306_UpdateScreen();
-    sleep(3);
-}
 
 void Ssd1306TestTask(void* arg)
 {
@@ -104,7 +67,7 @@ void Ssd1306TestTask(void* arg)
 
     hi_io_set_func(HI_IO_NAME_GPIO_13, HI_IO_FUNC_GPIO_13_I2C0_SDA);
     hi_io_set_func(HI_IO_NAME_GPIO_14, HI_IO_FUNC_GPIO_14_I2C0_SCL);
-    
+
     IoTI2cInit(0, OLED_I2C_BAUDRATE);
 
     //WatchDogDisable();
@@ -113,15 +76,15 @@ void Ssd1306TestTask(void* arg)
     ssd1306_Init();
     ssd1306_Fill(Black);
     ssd1306_SetCursor(0, 0);
-    ssd1306_DrawString("Hello HarmonyOS!", Font_7x10, White);
+    ssd1306_DrawString("Hi3861 OLED", Font_7x10, White);
 
     uint32_t start = HAL_GetTick();
     ssd1306_UpdateScreen();
     uint32_t end = HAL_GetTick();
     printf("ssd1306_UpdateScreen time cost: %d ms.\r\n", end - start);
 
-    TestDrawChinese1();
-    TestDrawChinese2();
+
+
 
     TestGetTick();
     while (1) {
